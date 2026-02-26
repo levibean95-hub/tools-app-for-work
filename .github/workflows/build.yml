@@ -1,0 +1,59 @@
+name: Build Tools App
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          pip install flask pillow pillow-heif pynput pystray mss pyinstaller
+      - name: Build Windows exe
+        run: |
+          pyinstaller --onefile --windowed --name "Tools" `
+            --add-data "templates;templates" --add-data "static;static" --add-data "capture.py;." `
+            --hidden-import pillow_heif --hidden-import PIL --hidden-import pynput `
+            --hidden-import pystray --hidden-import mss `
+            --collect-all pillow_heif --collect-all pynput --collect-all mss `
+            app.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tools-Windows
+          path: dist/Tools.exe
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          pip install flask pillow pillow-heif pynput pystray mss pyinstaller
+      - name: Build macOS binary
+        run: |
+          pyinstaller --onefile --windowed --name "Tools" \
+            --add-data "templates:templates" --add-data "static:static" --add-data "capture.py:." \
+            --hidden-import pillow_heif --hidden-import PIL --hidden-import pynput \
+            --hidden-import pystray --hidden-import mss \
+            --collect-all pillow_heif --collect-all pynput --collect-all mss \
+            app.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tools-macOS
+          path: dist/Tools.app
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tools-macOS-binary
+          path: dist/Tools
+          if-no-files-found: warn
